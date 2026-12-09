@@ -73,10 +73,9 @@ async function joinStream(peer, signalingChannel) {
 	}
     });
 
-    const offer = await peer.createOffer({
-	offerToReceiveAudio: true,
-	offerToReceiveVideo: true,
-    });
+    peer.addTransceiver("video", { direction: "recvonly" });
+    peer.addTransceiver("audio", { direction: "recvonly" });
+    const offer = await peer.createOffer();
     console.log("offer sent:", offer);
     await peer.setLocalDescription(offer);
     const sdpOffer = { kind: "sdp-offer", data: offer };
@@ -89,7 +88,9 @@ async function joinStream(peer, signalingChannel) {
  * @returns {Promise<WebSocket>}
  */
 function setupSignalingChannel(timeoutMs = 5000) {
-    const signalingChannel = new WebSocket("ws://localhost:3000/ws");
+    const wsUrl = new URL("/ws", window.location.href);
+    wsUrl.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const signalingChannel = new WebSocket(wsUrl);
 
     return new Promise((resolve, reject) => {
 	if (signalingChannel.readyState === WebSocket.OPEN) {
